@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NOUNS, SYLLABLES, SPELL, SPELL_EASY, OPPOSITES, GROUPS, STRONG, COMPARE, COMPOUNDS, RHYMES, VERBS, ADJS, genDeutsch, DE_GENERATORS } from '../js/content-de.js';
+import { NOUNS, SYLLABLES, SPELL, SPELL_EASY, OPPOSITES, GROUPS, STRONG, COMPARE, COMPOUNDS, RHYMES, VERBS, WEAK, ALLV, ADJS, genDeutsch, DE_GENERATORS } from '../js/content-de.js';
 import { VOCAB, genEnglisch } from '../js/content-en.js';
 import { buildQuestions, GRADES } from '../js/data.js';
 
@@ -27,7 +27,9 @@ test('Deutsch-Wortlisten sind konsistent', () => {
   assert.equal(new Set(opp).size, opp.length, 'Wort in mehreren Gegenteil-Paaren');
   const all = Object.values(GROUPS).flat();
   assert.equal(new Set(all).size, all.length, 'Wort in mehreren Oberbegriffen');
-  for (const v of STRONG) { assert.ok(v.inf && v.pres && v.pret && v.part && ['hat', 'ist'].includes(v.aux), v.inf); assert.notEqual(v.pret, v.part); }
+  for (const v of WEAK) { assert.ok(v.pret.endsWith('te') && v.part.endsWith('t'), v.inf); }
+  assert.equal(new Set(ALLV.map((v) => v.inf)).size, ALLV.length, 'doppeltes Verb');
+  for (const v of ALLV) { assert.ok(v.inf && v.pres && v.pret && v.part && ['hat', 'ist'].includes(v.aux), v.inf); assert.notEqual(v.pret, v.part); }
   for (const c of COMPARE) assert.ok(c.comp && c.sup.startsWith('am ') && c.bad.length === 2, c.pos);
   for (const c of COMPOUNDS) assert.equal(c.c.toLowerCase().replace(/[äöü]/g, (x) => ({ ä: 'a', ö: 'o', ü: 'u' })[x]).slice(-c.b.length), c.b.toLowerCase().replace(/[äöü]/g, (x) => ({ ä: 'a', ö: 'o', ü: 'u' })[x]), c.c);
   for (const r of RHYMES) assert.ok(r.bad.length >= 3 && !r.bad.includes(r.c), r.w);

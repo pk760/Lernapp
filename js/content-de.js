@@ -363,7 +363,62 @@ waschen|wäscht|wusch|gewaschen|hat
 bleiben|bleibt|blieb|geblieben|ist
 steigen|steigt|stieg|gestiegen|ist
 schneiden|schneidet|schnitt|geschnitten|hat
-binden|bindet|band|gebunden|hat`.split('\n').map((l) => { const [inf, pres, pret, part, aux] = l.split('|'); return { inf, pres, pret, part, aux }; });
+binden|bindet|band|gebunden|hat
+gewinnen|gewinnt|gewann|gewonnen|hat
+beginnen|beginnt|begann|begonnen|hat
+liegen|liegt|lag|gelegen|hat
+fallen|fällt|fiel|gefallen|ist
+schließen|schließt|schloss|geschlossen|hat
+bitten|bittet|bat|gebeten|hat
+springen|springt|sprang|gesprungen|ist
+verlieren|verliert|verlor|verloren|hat
+vergessen|vergisst|vergaß|vergessen|hat
+verstehen|versteht|verstand|verstanden|hat
+beißen|beißt|biss|gebissen|hat
+schreien|schreit|schrie|geschrien|hat
+riechen|riecht|roch|gerochen|hat
+brechen|bricht|brach|gebrochen|hat
+fließen|fließt|floss|geflossen|ist
+schieben|schiebt|schob|geschoben|hat
+gießen|gießt|goss|gegossen|hat
+streiten|streitet|stritt|gestritten|hat
+backen|bäckt|backte|gebacken|hat
+laden|lädt|lud|geladen|hat
+rennen|rennt|rannte|gerannt|ist
+bringen|bringt|brachte|gebracht|hat
+denken|denkt|dachte|gedacht|hat
+wissen|weiß|wusste|gewusst|hat
+kennen|kennt|kannte|gekannt|hat
+nennen|nennt|nannte|genannt|hat
+brennen|brennt|brannte|gebrannt|hat`.split('\n').map((l) => { const [inf, pres, pret, part, aux] = l.split('|'); return { inf, pres, pret, part, aux }; });
+
+// Regelmäßige Verben (machen – er machte – er hat gemacht)
+export const WEAK = `machen|macht|machte|gemacht|hat
+spielen|spielt|spielte|gespielt|hat
+lachen|lacht|lachte|gelacht|hat
+kaufen|kauft|kaufte|gekauft|hat
+wohnen|wohnt|wohnte|gewohnt|hat
+lernen|lernt|lernte|gelernt|hat
+hören|hört|hörte|gehört|hat
+suchen|sucht|suchte|gesucht|hat
+fragen|fragt|fragte|gefragt|hat
+malen|malt|malte|gemalt|hat
+sagen|sagt|sagte|gesagt|hat
+holen|holt|holte|geholt|hat
+kochen|kocht|kochte|gekocht|hat
+tanzen|tanzt|tanzte|getanzt|hat
+reisen|reist|reiste|gereist|ist
+wandern|wandert|wanderte|gewandert|ist
+zeigen|zeigt|zeigte|gezeigt|hat
+öffnen|öffnet|öffnete|geöffnet|hat
+arbeiten|arbeitet|arbeitete|gearbeitet|hat
+baden|badet|badete|gebadet|hat
+warten|wartet|wartete|gewartet|hat
+leben|lebt|lebte|gelebt|hat
+spielen|spielt|spielte|gespielt|hat
+weinen|weint|weinte|geweint|hat
+glauben|glaubt|glaubte|geglaubt|hat`.split('\n').map((l) => { const [inf, pres, pret, part, aux] = l.split('|'); return { inf, pres, pret, part, aux }; });
+export const ALLV = [...STRONG, ...WEAK.filter((v, i, a) => a.findIndex((x) => x.inf === v.inf) === i)];
 
 // ---- Adjektive steigern: Grundform|Komparativ|Superlativ|typische Fehler
 export const COMPARE = `schnell|schneller|am schnellsten|schnellter,am schnellesten
@@ -532,21 +587,68 @@ function genZusammenArtikel() {
   const wrong = ART.filter((a) => a !== last.art);
   return mk(`Welcher Artikel gehört zu „${it.c}“?`, last.art, [...wrong, 'ein'], 'Der Artikel kommt vom LETZTEN Wortteil.');
 }
+const uniq3 = (arr, c) => [...new Set(arr)].filter((x) => x && x !== c).slice(0, 3);
+const wrongForms = (v, c) => uniq3([stem(v.inf) + (endT(v.inf) === 'et' ? 'ete' : 'te'), 'ge' + stem(v.inf) + endT(v.inf), v.pres, v.pret, v.part, v.inf].filter((x) => x !== c), c);
 function genPraeteritum() {
-  const v = pick(STRONG);
-  const [when, who] = pick([['Gestern', 'Tim'], ['Letzte Woche', 'Mia'], ['Früher', 'Opa'], ['Gestern', 'sie']]);
-  const wrong = [stem(v.inf) + (endT(v.inf) === 'et' ? 'ete' : 'te'), v.part, v.pres].filter((x) => x !== v.pret);
-  return mk(`${when} ___ ${who}. (${v.inf})`, v.pret, [...new Set(wrong)].slice(0, 3), 'Es ist schon passiert – Vergangenheit.');
+  const v = pick(ALLV);
+  const [when, who] = pick([['Gestern', 'Tim'], ['Letzte Woche', 'Mia'], ['Früher', 'Opa'], ['Gestern', 'sie'], ['Vorhin', 'er']]);
+  return mk(`${when} ___ ${who}. (${v.inf})`, v.pret, wrongForms(v, v.pret), 'Es ist schon passiert – Vergangenheit (Präteritum).');
 }
 function genPerfekt() {
-  const v = pick(STRONG);
-  const wrong = ['ge' + stem(v.inf) + endT(v.inf), v.pret, v.pres].filter((x) => x !== v.part);
-  return mk(`Er ${v.aux} ___. (${v.inf})`, v.part, [...new Set(wrong)].slice(0, 3), 'Vergangenheit mit „hat“ oder „ist“.');
+  const v = pick(ALLV);
+  return mk(`Er ${v.aux} ___. (${v.inf})`, v.part, wrongForms(v, v.part), 'Vergangenheit mit „hat“ oder „ist“ + Partizip.');
 }
 function genPraesens() {
-  const v = pick(STRONG.filter((x) => x.pres !== x.inf.replace(/en$/, '') + 't' && x.pres !== x.inf.replace(/en$/, '') + 'et'));
-  const wrong = [stem(v.inf) + endT(v.inf), v.pret, v.part].filter((x) => x !== v.pres);
-  return mk(`Er ___ oft. (${v.inf})`, v.pres, [...new Set(wrong)].slice(0, 3), 'Bei „er, sie, es“ ändert sich oft der Vokal.');
+  const v = pick(ALLV.filter((x) => x.pres !== stem(x.inf) + 't' && x.pres !== stem(x.inf) + 'et'));
+  return mk(`Er ___ oft. (${v.inf})`, v.pres, wrongForms(v, v.pres), 'Bei „er, sie, es“ ändert sich oft der Vokal.');
+}
+// gehen – er ging – er ist gegangen: eine Form fehlt
+function genVerbreihe() {
+  const v = pick(ALLV);
+  const slot = pick(['inf', 'pret', 'part']);
+  const f = { inf: v.inf, pret: v.pret, part: v.part };
+  const show = (k) => (slot === k ? '___' : k === 'inf' ? f.inf : k === 'pret' ? 'er ' + f.pret : 'er ' + v.aux + ' ' + f.part);
+  const c = f[slot];
+  const wr = slot === 'inf' ? [v.pres, v.pret, v.part, stem(v.inf) + 'te'] : wrongForms(v, c);
+  return mk(`${show('inf')} – ${show('pret')} – ${show('part')}`, c, uniq3(wr, c), slot === 'inf' ? 'Die Grundform endet auf „-en“.' : slot === 'pret' ? 'Die zweite Form ist die einfache Vergangenheit.' : 'Die dritte Form hat „hat“ oder „ist“ davor.');
+}
+// ging → gehen
+function genGrundform() {
+  const v = pick(ALLV);
+  const form = pick(['pret', 'part']);
+  const others = shuf(ALLV.filter((x) => x.inf !== v.inf)).slice(0, 3).map((x) => x.inf);
+  return mk(`Zu welcher Grundform gehört „${form === 'pret' ? v.pret : v.part}“?`, v.inf, others, 'Die Grundform endet auf „-en“ (gehen, machen).');
+}
+function genZeitform() {
+  const T = [
+    ['Der Hund bellt laut.', 'Gegenwart'], ['Wir spielen im Garten.', 'Gegenwart'], ['Mia liest ein Buch.', 'Gegenwart'],
+    ['Tim ging zur Schule.', 'Vergangenheit (Präteritum)'], ['Sie lachte laut.', 'Vergangenheit (Präteritum)'], ['Wir sahen einen Film.', 'Vergangenheit (Präteritum)'],
+    ['Er hat Eis gegessen.', 'Vergangenheit (Perfekt)'], ['Sie ist nach Hause gelaufen.', 'Vergangenheit (Perfekt)'], ['Wir haben gespielt.', 'Vergangenheit (Perfekt)'],
+    ['Ich werde morgen schwimmen.', 'Zukunft'], ['Es wird bald regnen.', 'Zukunft'], ['Wir werden verreisen.', 'Zukunft'],
+  ];
+  const [s, z] = pick(T);
+  const all = ['Gegenwart', 'Vergangenheit (Präteritum)', 'Vergangenheit (Perfekt)', 'Zukunft'];
+  return mk(`In welcher Zeitform steht der Satz? „${s}“`, z, all.filter((x) => x !== z), 'Perfekt: hat/ist + Partizip. Präteritum: ein Wort (ging). Zukunft: wird + Grundform.');
+}
+function genHilfsverb() {
+  const v = pick(ALLV);
+  return mk(`Er ___ ${v.part}. (${v.inf})`, v.aux, ['hat', 'ist'].filter((x) => x !== v.aux).concat(['wird', 'war']).slice(0, 3), 'Bewegung oder Zustandswechsel → oft „ist“. Sonst „hat“.');
+}
+function genUmformen() {
+  const v = pick(ALLV.filter((x) => x.pres === stem(x.inf) + 't' || x.pres.length > 2));
+  const [who, verbForm] = [pick(['Tim', 'Mia', 'Der Hund', 'Mama']), v.pres];
+  const mode = pick(['pret', 'perf']);
+  const right = mode === 'pret' ? `${who} ${v.pret}.` : `${who} ${v.aux} ${v.part}.`;
+  const wrongAux = v.aux === 'hat' ? 'ist' : 'hat';
+  const wr = mode === 'pret'
+    ? [`${who} ${v.part}.`, `${who} ${v.pres}.`, `${who} ${v.aux} ${v.pret}.`]
+    : [`${who} ${wrongAux} ${v.part}.`, `${who} ${v.pret}.`, `${who} ${v.aux} ${v.pres}.`];
+  return mk(`Schreibe im ${mode === 'pret' ? 'Präteritum' : 'Perfekt'}: „${who} ${verbForm}.“ (${v.inf})`, right, uniq3(wr, right), mode === 'pret' ? 'Präteritum = nur ein Verb (ging).' : 'Perfekt = hat/ist + Partizip (ist gegangen).');
+}
+function genPersonform() {
+  const v = pick(ALLV);
+  const pl = v.pret + (v.pret.endsWith('e') ? 'n' : 'en');
+  return mk(`Gestern ___ wir. (${v.inf})`, pl, uniq3([v.pret, v.part, v.pret + 't', v.pret + 'st'], pl), 'Bei „wir“ und „sie“ (Mehrzahl) endet das Verb auf -en.');
 }
 function genSteigern() {
   const it = pick(COMPARE);
@@ -600,7 +702,7 @@ const GENS = [
   [genMehrzahl, 1, 4, 2], [genNomen, 1, 2, 1], [genVerb, 2, 3, 1], [genAdjektiv, 2, 3, 1], [genWortart, 2, 4, 2],
   [genArtikel, 2, 4, 2], [genEinzahl, 2, 4, 1], [genGegenteil, 2, 4, 2], [genAussenseiter, 2, 4, 1], [genOberbegriff, 2, 4, 1],
   [genSatzzeichen, 2, 4, 2], [genZusammen, 2, 4, 2], [genZusammenArtikel, 3, 4, 1],
-  [genPraeteritum, 3, 4, 3], [genPerfekt, 3, 4, 2], [genPraesens, 3, 4, 1], [genSteigern, 3, 4, 2], [genRede, 3, 4, 2],
+  [genPraeteritum, 3, 4, 4], [genPerfekt, 3, 4, 3], [genPraesens, 3, 4, 1], [genVerbreihe, 3, 4, 4], [genGrundform, 3, 4, 2], [genZeitform, 3, 4, 3], [genHilfsverb, 3, 4, 2], [genUmformen, 3, 4, 3], [genPersonform, 3, 4, 1], [genSteigern, 3, 4, 2], [genRede, 3, 4, 2],
   [genPraedikat, 4, 4, 2], [genFall, 4, 4, 2],
 ];
 export const DE_GENERATORS = GENS.map((g) => g[0].name);
